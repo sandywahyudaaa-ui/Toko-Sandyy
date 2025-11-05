@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toko Online - Belanja Mudah</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; line-height: 1.6; }
+        header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1rem 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        nav { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .logo { font-size: 1.8rem; font-weight: bold; }
+        .nav-links { display: flex; gap: 2rem; list-style: none; }
+        .nav-links a { color: white; text-decoration: none; transition: opacity 0.3s; }
+        .nav-links a:hover { opacity: 0.8; }
+        .cart-icon { position: relative; cursor: pointer; }
+        .cart-count { position: absolute; top: -8px; right: -8px; background: #ff4757; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+        .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-align: center; padding: 4rem 20px; }
+        .hero h1 { font-size: 2.5rem; margin-bottom: 1rem; }
+        .hero p { font-size: 1.2rem; margin-bottom: 2rem; }
+        .btn { background: white; color: #667eea; padding: 12px 30px; border: none; border-radius: 25px; font-size: 1rem; cursor: pointer; transition: transform 0.3s; }
+        .btn:hover { transform: translateY(-2px); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 3rem 20px; }
+        .section-title { text-align: center; font-size: 2rem; margin-bottom: 3rem; color: #667eea; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; }
+        .product-card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); transition: transform 0.3s; }
+        .product-card:hover { transform: translateY(-5px); }
+        .product-image { width: 100%; height: 200px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .product-info { padding: 1.5rem; }
+        .product-name { font-size: 1.2rem; margin-bottom: 0.5rem; color: #333; }
+        .product-price { font-size: 1.5rem; color: #667eea; font-weight: bold; margin-bottom: 1rem; }
+        .add-to-cart { width: 100%; background: #667eea; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; transition: background 0.3s; }
+        .add-to-cart:hover { background: #764ba2; }
+        footer { background: #2c3e50; color: white; text-align: center; padding: 2rem; margin-top: 4rem; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; width: 90%; max-width: 500px; margin: 100px auto; padding: 2rem; border-radius: 10px; position: relative; }
+        .close { position: absolute; top: 10px; right: 20px; font-size: 2rem; cursor: pointer; }
+        .cart-item { display: flex; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid #eee; }
+        .cart-total { font-size: 1.5rem; font-weight: bold; margin-top: 1rem; text-align: right; color: #667eea; }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">🛍️ Sandy Toko</div>
+            <ul class="nav-links">
+                <li><a href="#home">Beranda</a></li>
+                <li><a href="#products">Produk</a></li>
+                <li><a href="#about">Tentang</a></li>
+                <li><a href="#contact">Kontak</a></li>
+            </ul>
+            <div class="cart-icon" onclick="toggleCart()">
+                🛒 <span class="cart-count" id="cartCount">0</span>
+            </div>
+        </nav>
+    </header>
+
+    <section class="hero" id="home">
+        <h1>Selamat Datang di Sandy Toko</h1>
+        <p>mauu cari apa maniezz semua barang adaa lohh </p>
+        <button class="btn" onclick="document.getElementById('products').scrollIntoView({behavior: 'smooth'})">Mulai Belanja</button>
+    </section>
+
+    <div class="container" id="products">
+        <h2 class="section-title">Produk Pilihan</h2>
+        <div class="products-grid" id="productsGrid"></div>
+    </div>
+
+    <!-- Modal Keranjang -->
+    <div id="cartModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="toggleCart()">&times;</span>
+            <h2>Keranjang Belanja</h2>
+            <div id="cartItems"></div>
+            <div class="cart-total" id="cartTotal">Total: Rp 0</div>
+            <button class="btn" style="width: 100%; margin-top: 1rem; background: #667eea; color: white;" onclick="checkout()">
+                Checkout
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Nota -->
+    <div id="receiptModal" class="modal">
+        <div class="modal-content" id="receiptContent">
+            <span class="close" onclick="toggleReceipt()">&times;</span>
+            <h2>🧾 Nota Pembelian</h2>
+            <div id="receiptItems"></div>
+            <div class="cart-total" id="receiptTotal"></div>
+            <button class="btn" style="width:100%;margin-top:1rem;background:#667eea;color:white;" onclick="toggleReceipt()">Tutup</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2025 Sandy Toko. Semua hak dilindungi.</p>
+    </footer>
+
+    <script>
+        const products = [
+            { id: 1, name: 'Laptop Gaming', price: 15000000, emoji: '💻' },
+            { id: 2, name: 'Smartphone', price: 5000000, emoji: '📱' },
+            { id: 3, name: 'Headphone', price: 15000, emoji: '🎧' },
+            { id: 4, name: 'Smartwatch', price: 3000000, emoji: '⌚' },
+            { id: 5, name: 'Camera', price: 8000000, emoji: '📷' },
+            { id: 6, name: 'Speaker', price: 2000000, emoji: '🔊' },
+            { id: 7, name: 'Tablet', price: 4000000, emoji: '💊' },
+            { id: 8, name: 'Keyboard', price: 800000, emoji: '⌨️' }
+        ];
+
+        let cart = [];
+
+        function formatRupiah(amount) {
+            return 'Rp ' + amount.toLocaleString('id-ID');
+        }
+
+        function displayProducts() {
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = products.map(product => `
+                <div class="product-card">
+                    <div class="product-image">${product.emoji}</div>
+                    <div class="product-info">
+                        <h3 class="product-name">${product.name}</h3>
+                        <p class="product-price">${formatRupiah(product.price)}</p>
+                        <button class="add-to-cart" onclick="addToCart(${product.id})">Tambah ke Keranjang</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            const existingItem = cart.find(item => item.id === productId);
+            if (existingItem) existingItem.quantity++;
+            else cart.push({ ...product, quantity: 1 });
+            updateCart();
+        }
+
+        function updateCart() {
+            const cartCount = document.getElementById('cartCount');
+            const cartItems = document.getElementById('cartItems');
+            const cartTotal = document.getElementById('cartTotal');
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartCount.textContent = totalItems;
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<p style="text-align:center;padding:2rem;">Keranjang kosong</p>';
+                cartTotal.textContent = 'Total: Rp 0';
+                return;
+            }
+            cartItems.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div><strong>${item.name}</strong><br>${formatRupiah(item.price)} x ${item.quantity}</div>
+                    <div>${formatRupiah(item.price * item.quantity)}</div>
+                </div>
+            `).join('');
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            cartTotal.textContent = `Total: ${formatRupiah(total)}`;
+        }
+
+        function toggleCart() {
+            const modal = document.getElementById('cartModal');
+            modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function toggleReceipt() {
+            const modal = document.getElementById('receiptModal');
+            modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function checkout() {
+            if (cart.length === 0) {
+                alert("Keranjang masih kosong! 🛒");
+                return;
+            }
+
+            // Buat tampilan nota
+            const receiptItems = document.getElementById('receiptItems');
+            const receiptTotal = document.getElementById('receiptTotal');
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            receiptItems.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div>${item.name} x ${item.quantity}</div>
+                    <div>${formatRupiah(item.price * item.quantity)}</div>
+                </div>
+            `).join('');
+
+            receiptTotal.textContent = `Total Pembayaran: ${formatRupiah(total)}`;
+
+            // Kosongkan keranjang
+            cart = [];
+            updateCart();
+            toggleCart();
+            toggleReceipt();
+        }
+
+        window.onclick = function(event) {
+            const cartModal = document.getElementById('cartModal');
+            const receiptModal = document.getElementById('receiptModal');
+            if (event.target === cartModal) cartModal.style.display = 'none';
+            if (event.target === receiptModal) receiptModal.style.display = 'none';
+        }
+
+        displayProducts();
+    </script>
+</body>
+</html>
+<script>
+    // ... (kode sebelumnya tetap sama)
+
+    function checkout() {
+        if (cart.length === 0) {
+            alert("Keranjang masih kosong, silakan pilih produk dulu 😊");
+            return;
+        }
+
+        // Minta nama dan alamat pembeli
+        const nama = prompt("Masukkan nama lengkap Anda:");
+        if (!nama) {
+            alert("Nama harus diisi!");
+            return;
+        }
+
+        const alamat = prompt("Masukkan alamat pengiriman lengkap:");
+        if (!alamat) {
+            alert("Alamat pengiriman harus diisi!");
+            return;
+        }
+
+        // Hitung total belanja
+        const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+        // Buat nota pembelian
+        let receipt = "🧾 NOTA PEMBELIAN\n\n";
+        receipt += `Nama: ${nama}\nAlamat: ${alamat}\n\n`;
+        cart.forEach(item => {
+            receipt += `${item.name} x${item.quantity} = ${formatRupiah(item.price * item.quantity)}\n`;
+        });
+        receipt += `\nTotal Belanja: ${formatRupiah(total)}\n\nTerima kasih sudah berbelanja yaaa datang kembali `;
+
+        // Tampilkan nota pembelian
+        alert(receipt);
+
+        // Kosongkan keranjang setelah checkout
+        cart = [];
+        updateCart();
+
+        // Tutup modal keranjang
+        toggleCart();
+    }
+</script>
+<script>
+    // ... (kode sebelumnya tetap sama)
+
+    function checkout() {
+        if (cart.length === 0) {
+            alert("Keranjang masih kosong, silakan pilih produk dulu 😊");
+            return;
+        }
+
+        // Minta nama dan alamat pembeli
+        const nama = prompt("Masukkan nama lengkap Anda:");
+        if (!nama) {
+            alert("Nama harus diisi!");
+            return;
+        }
+
+        const alamat = prompt("Masukkan alamat pengiriman lengkap:");
+        if (!alamat) {
+            alert("Alamat pengiriman harus diisi!");
+            return;
+        }
+
+        // Pilihan metode pembayaran
+        let metode = prompt(
+            "Pilih metode pembayaran:\n1. DANA\n2. ShopeePay\n3. OVO\n4. Transfer Bank\n\nKetik angka pilihan Anda:"
+        );
+
+        if (!metode) {
+            alert("Metode pembayaran belum dipilih!");
+            return;
+        }
+
+        let namaMetode = "";
+        switch (metode) {
+            case "1":
+                namaMetode = "DANA";
+                break;
+            case "2":
+                namaMetode = "ShopeePay";
+                break;
+            case "3":
+                namaMetode = "OVO";
+                break;
+            case "4":
+                namaMetode = "Transfer Bank";
+                break;
+            default:
+                alert("Pilihan tidak valid!");
+                return;
+        }
+
+        // Hitung total belanja
+        const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+        // Buat nota pembelian
+        let receipt = "🧾 NOTA PEMBELIAN\n\n";
+        receipt += `Nama: ${nama}\nAlamat: ${alamat}\nMetode Pembayaran: ${namaMetode}\n\n`;
+        cart.forEach(item => {
+            receipt += `${item.name} x${item.quantity} = ${formatRupiah(item.price * item.quantity)}\n`;
+        });
+        receipt += `\nTotal Belanja: ${formatRupiah(total)}\n\nTerima kasih sudah berbelanja di sinii`;
+
+        // Tampilkan nota pembelian
+        alert(receipt);
+
+        // Kosongkan keranjang setelah checkout
+        cart = [];
+        updateCart();
+
+        // Tutup modal keranjang
+        toggleCart();
+    }
+</script>
